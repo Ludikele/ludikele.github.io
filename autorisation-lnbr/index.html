@@ -32,6 +32,7 @@ main{max-width:900px;margin:0 auto;padding:20px max(4vw,16px,env(safe-area-inset
 .evt dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:10px 0 0}.evt dt{font-weight:700}.evt dd{margin:0}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .full{grid-column:1/-1}
+.dn{display:grid;grid-template-columns:1fr 1.6fr 1.3fr;gap:6px}.dn select{padding:10px 6px}
 label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
 input[type=text],input[type=email],input[type=tel],input[type=date],input[type=url],select,textarea{font:16px 'Barlow',sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;min-height:46px;width:100%}
 input:focus,select:focus,textarea:focus{outline:3px solid var(--jaune);border-color:var(--bleu)}
@@ -123,7 +124,7 @@ label.f.req::after{order:1}
 <div class="card"><h2>L'enfant</h2><div class="grid">
 <label class="f req">Nom<input id="cNom" type="text" autocomplete="family-name"></label>
 <label class="f req">Prénom<input id="cPre" type="text" autocomplete="given-name"></label>
-<label class="f req">Date de naissance<input id="cNai" type="date"></label>
+<div style="display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px"><span class="req">Date de naissance</span><div class="dn"><select id="cJ" aria-label="Jour"><option value="">Jour</option></select><select id="cM" aria-label="Mois"><option value="">Mois</option></select><select id="cA" aria-label="Année"><option value="">Année</option></select></div><input id="cNai" type="hidden"></div>
 <label class="f">Club<input id="cClub" type="text"></label>
 <label class="f full">N° de licence (si licencié)<input id="cLic" type="text" inputmode="numeric"></label>
 </div></div>
@@ -137,11 +138,8 @@ label.f.req::after{order:1}
 </div></div>
 
 <div class="card"><h2>Autorisations</h2>
-<label class="chk"><input type="checkbox" id="aPart"><span class="req">J'autorise mon enfant à participer à l'événement ci-dessus (<b id="aType"></b>).</span></label>
+<label class="chk"><input type="checkbox" id="aPart"><span class="req">J'autorise mon enfant à participer à l'événement ci-dessus (<b id="aType"></b>), uniquement sur les créneaux indiqués. En dehors de ces créneaux, il reste sous ma responsabilité.</span></label>
 <label class="chk"><input type="checkbox" id="aUrg"><span class="req">J'autorise les responsables à prendre toute mesure nécessaire en cas d'urgence (appel des secours, transport vers un établissement de soins).</span></label>
-<div class="chk" style="display:block"><span class="req" style="font-weight:600">À la fin de chaque séance, mon enfant :</span>
-<div class="radios"><label><input type="radio" name="sortie" value="seul">peut partir seul</label><label><input type="radio" name="sortie" value="cherche">sera récupéré</label></div>
-<label class="f" id="sQui" hidden style="margin-top:8px">Par qui ?<input id="sNom" type="text"></label></div>
 <div class="chk" style="display:block"><span class="req" style="font-weight:600">Photos et vidéos de l'événement (site, réseaux, documents de la Ligue) :</span>
 <div class="radios"><label><input type="radio" name="image" value="oui">j'accepte</label><label><input type="radio" name="image" value="non">je refuse</label></div></div>
 <label class="f" style="margin-top:10px">Informations médicales utiles (allergies, traitement…)<textarea id="aMed" rows="2"></textarea></label>
@@ -237,9 +235,15 @@ function startForm(){
   loadMem();show('vForm');setTimeout(sizePad,30);
 }
 const MEMF=['cNom','cPre','cNai','cClub','cLic','pNom','pLien','pTel','pMail','pUrg','aMed','sLieu'];
-function loadMem(){try{const s=JSON.parse(localStorage.getItem('lnbr-autor')||'null');if(s)MEMF.forEach(k=>{if(s[k])$(k).value=s[k]})}catch(e){}}
+function loadMem(){try{const s=JSON.parse(localStorage.getItem('lnbr-autor')||'null');if(s)MEMF.forEach(k=>{if(s[k])$(k).value=s[k]});fillNai()}catch(e){}}
 function saveMem(){try{if($('mem').checked){const s={};MEMF.forEach(k=>s[k]=$(k).value);localStorage.setItem('lnbr-autor',JSON.stringify(s))}else localStorage.removeItem('lnbr-autor')}catch(e){}}
-document.querySelectorAll('input[name=sortie]').forEach(r=>r.addEventListener('change',()=>{$('sQui').hidden=r.value!=='cherche'||!r.checked}));
+(()=>{const M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],Y=new Date().getFullYear();
+for(let i=1;i<=31;i++)$('cJ').add(new Option(i,String(i).padStart(2,'0')));
+M.forEach((m,i)=>$('cM').add(new Option(m,String(i+1).padStart(2,'0'))));
+for(let y=Y-5;y>=Y-25;y--)$('cA').add(new Option(y,y));
+const sync=()=>{const j=$('cJ').value,m=$('cM').value,a=$('cA').value;$('cNai').value=j&&m&&a?a+'-'+m+'-'+j:''};
+['cJ','cM','cA'].forEach(k=>$(k).addEventListener('change',sync));})();
+function fillNai(){const v=$('cNai').value.split('-');if(v.length===3){$('cA').value=v[0];$('cM').value=v[1];$('cJ').value=v[2]}}
 
 /* signature */
 const pad=$('pad'),ctx=pad.getContext('2d');let drawing=false,signed=false,last=null;
@@ -257,13 +261,11 @@ $('vForm').addEventListener('submit',e=>{
   e.preventDefault();const miss=[];
   if(!ev.e&&!val('lE'))miss.push("le nom de l'événement");
   if(!val('cNom')||!val('cPre'))miss.push("le nom et le prénom de l'enfant");
-  if(!val('cNai'))miss.push('la date de naissance');
+  if(!val('cNai'))miss.push('la date de naissance (jour, mois et année)');
   if(/joueur/i.test(ev.t||'')&&!val('cLic'))miss.push('le numéro de licence');
   if(!val('pNom'))miss.push('le nom du responsable');
   if(!val('pTel'))miss.push('le téléphone');
   if(!$('aPart').checked||!$('aUrg').checked)miss.push('les deux autorisations obligatoires');
-  if(!radio('sortie'))miss.push('la sortie de fin de séance');
-  if(radio('sortie')==='cherche'&&!val('sNom'))miss.push("la personne qui récupère l'enfant");
   if(!radio('image'))miss.push('le choix photos / vidéos');
   if(!val('sLieu'))miss.push('« Fait à »');
   if(!signed)miss.push('la signature');
@@ -294,9 +296,8 @@ function buildPDF(){
   H('ENFANT');L('Nom, prenom :',val('cNom').toUpperCase()+' '+val('cPre'));L('Ne(e) le :',new Date(val('cNai')+'T12:00').toLocaleDateString('fr-FR'));L('Club :',val('cClub'));L('N° de licence :',val('cLic'));y+=2;
   H('RESPONSABLE LEGAL');L('Nom, prenom :',val('pNom'));L('Lien :',$('pLien').value);L('Telephone :',val('pTel'));L('E-mail :',val('pMail'));L('Urgence :',val('pUrg'));y+=2;
   H('AUTORISATIONS');
-  P("J'autorise mon enfant a participer a l'evenement ci-dessus ("+(ev.t||'evenement LNBR')+').');
+  P("J'autorise mon enfant a participer a l'evenement ci-dessus ("+(ev.t||'evenement LNBR')+"), uniquement sur les creneaux indiques. En dehors de ces creneaux, il reste sous ma responsabilite.");
   P("J'autorise les responsables a prendre toute mesure necessaire en cas d'urgence (appel des secours, transport vers un etablissement de soins).");
-  P(radio('sortie')==='seul'?"Mon enfant peut quitter seul le lieu a la fin de chaque seance.":"Mon enfant sera recupere a la fin de chaque seance par : "+val('sNom')+'.');
   P(radio('image')==='oui'?"J'accepte l'utilisation par la Ligue de photos et videos ou il apparait (site, reseaux, documents).":"Je refuse l'utilisation de photos et videos ou il apparait.");
   L('Infos medicales :',val('aMed')||'aucune');y+=3;
   d.setTextColor(...I);d.setFont('helvetica','normal');d.setFontSize(10);d.text('Fait a '+asc(val('sLieu'))+', le '+asc(dateFR())+'.',14,y);y+=5;
