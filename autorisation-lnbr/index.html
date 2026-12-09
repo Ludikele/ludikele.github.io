@@ -160,8 +160,11 @@ label.f.req::after{order:1}
 <!-- ===== ENVOI ===== -->
 <section id="vDone" hidden>
 <div class="card done">
-<h2>Autorisation prête</h2>
-<p style="margin:0">Le PDF signé est créé. Envoyez-le maintenant à :</p>
+<h2 id="dH">Envoi en cours…</h2>
+<p style="margin:0" id="dP">Votre autorisation signée est en cours d'envoi. Ne fermez pas cette page.</p>
+<div class="row" id="dAuto" hidden style="margin-top:12px"><button class="btn l" id="dCopy" type="button">Télécharger ma copie (PDF)</button></div>
+<div id="dManual" hidden>
+<p style="margin:10px 0 0">L'envoi automatique n'a pas fonctionné. Envoyez le PDF vous-même à :</p>
 <div class="dest" id="dTxt"></div>
 <div class="row">
 <button class="btn" id="dShare" type="button">Envoyer le PDF</button>
@@ -170,6 +173,7 @@ label.f.req::after{order:1}
 <a class="btn l" id="dMail" href="#">E-mail</a>
 </div>
 <p class="note">« Envoyer le PDF » ouvre le partage du téléphone (Gmail, WhatsApp…). Avec WhatsApp ou E-mail, pensez à joindre le PDF téléchargé.</p>
+</div>
 <p class="err" id="dMsg" aria-live="polite"></p>
 <div class="row"><button class="btn l" id="dBack" type="button">Modifier</button></div>
 </div>
@@ -272,7 +276,8 @@ $('vForm').addEventListener('submit',e=>{
   $('fErr').textContent='';
   if(!ev.e){ev.e=val('lE');ev.d=val('lD');ev.l=val('lL')}
   saveMem();
-  try{buildPDF();doneView()}catch(err){$('fErr').textContent='Création du PDF impossible : '+err.message}
+  try{buildPDF()}catch(err){$('fErr').textContent='Création du PDF impossible : '+err.message;return}
+  doneView();sendAuto();
 });
 
 /* ---------- PDF ---------- */
@@ -322,8 +327,25 @@ function doneView(){
   const corps='Bonjour,\n\nVoici l\'autorisation parentale signée de '+val('cPre')+' '+val('cNom')+' pour : '+(ev.e||'')+'.\n(PDF en pièce jointe)\n\n'+val('pNom');
   $('dMail').href='mailto:'+encodeURIComponent(mail)+'?subject='+encodeURIComponent(sujet)+'&body='+encodeURIComponent(corps);
   if(tel){$('dWa').hidden=false;$('dWa').href='https://wa.me/'+waNum(tel)+'?text='+encodeURIComponent(sujet+' (PDF à joindre)')}else $('dWa').hidden=true;
-  $('dMsg').textContent='';show('vDone');
+  $('dMsg').textContent='';$('dH').textContent='Envoi en cours…';$('dP').textContent="Votre autorisation signée est en cours d'envoi. Ne fermez pas cette page.";$('dAuto').hidden=true;$('dManual').hidden=true;$('dBack').parentElement.hidden=true;show('vDone');
 }
+const API='https://script.google.com/macros/s/AKfycbxu871ZVlHefw8cFX01rlT5Z1O-BXquwR0F3A_NMqTbssGt8EAFVpm4D848THA5u3gx/exec';
+function b64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)})}
+async function sendAuto(){
+  try{
+    const data={pdf:await b64(pdfBlob),nom:pdfName,evenement:ev.e||'',enfant:val('cPre')+' '+val('cNom').toUpperCase(),parent:val('pNom'),tel:val('pTel'),mail:val('pMail'),licence:val('cLic'),destinataire:(ev.n||'')+' '+(ev.m||'')};
+    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
+    const r=await fetch(API,{method:'POST',body:JSON.stringify(data),signal:ctl.signal});clearTimeout(t);
+    const j=await r.json();if(!j.ok)throw new Error(j.erreur||'refus');
+    $('dH').textContent='Autorisation envoyée ✓';
+    $('dP').textContent='Merci ! Elle a bien été reçue par '+(ev.n||'la Ligue')+'. Vous pouvez garder une copie.';
+    $('dAuto').hidden=false;
+  }catch(e){
+    $('dH').textContent='Autorisation prête';$('dP').textContent='Le PDF signé est créé.';
+    $('dManual').hidden=false;$('dBack').parentElement.hidden=false;
+  }
+}
+$('dCopy').onclick=async()=>{const ok=await saveFile(pdfName,pdfBlob);$('dMsg').textContent=ok?'Copie enregistrée.':(ok===null?'Enregistrement impossible ici.':'')};
 async function dl(){const ok=await saveFile(pdfName,pdfBlob);$('dMsg').textContent=ok?'PDF enregistré : joignez-le à votre message.':(ok===null?'Enregistrement impossible ici.':'')}
 $('dDl').onclick=dl;
 $('dShare').onclick=async()=>{
