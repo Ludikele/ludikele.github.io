@@ -80,7 +80,7 @@ label.f.req::after{order:1}
 <h2>Créer le QR code d'un événement</h2>
 <div class="grid">
 <label class="f full">Type d'événement
-<select id="gT"><option>Formation juge de ligne</option><option>Compétition – juge de ligne</option><option>Formation arbitre</option><option>Formation GEO</option><option>Stage / regroupement</option></select></label>
+<select id="gT"><option>Formation juge de ligne</option><option>Compétition – joueur</option><option>Compétition – juge de ligne</option><option>Formation arbitre</option><option>Formation GEO</option><option>Stage / regroupement</option></select></label>
 <label class="f full">Nom de l'événement<input id="gE" type="text" value="Formation JDL accrédité – session 1"></label>
 <label class="f full">Dates et horaires<input id="gD" type="text" value="Sam. 30 janv. 2027 (14h-17h) et dim. 31 janv. 2027 (9h-12h)"></label>
 <label class="f full">Lieu<input id="gL" type="text" value="Gymnase Michel Debré, Saint-André"></label>
@@ -231,6 +231,7 @@ function startForm(){
   $('eNom').textContent=ev.e||'';$('eType').textContent=ev.t||'Événement LNBR';$('eDates').textContent=ev.d||'—';$('eLieu').textContent=ev.l||'—';
   $('eDest').textContent=ev.n||ev.m||'clotlnbr@gmail.com';
   $('aType').textContent=(ev.t||'événement LNBR').toLowerCase();
+  const pl=/joueur/i.test(ev.t||''),LL=$('cLic').parentElement;LL.classList.toggle('req',pl);LL.firstChild.textContent=pl?'N° de licence FFBaD ':'N° de licence (si licencié) ';
   $('titre').textContent='Autorisation parentale';$('sous').textContent=ev.e||'Pour les officiels techniques mineurs';
   $('sDate').textContent=dateFR();
   loadMem();show('vForm');setTimeout(sizePad,30);
@@ -257,6 +258,7 @@ $('vForm').addEventListener('submit',e=>{
   if(!ev.e&&!val('lE'))miss.push("le nom de l'événement");
   if(!val('cNom')||!val('cPre'))miss.push("le nom et le prénom de l'enfant");
   if(!val('cNai'))miss.push('la date de naissance');
+  if(/joueur/i.test(ev.t||'')&&!val('cLic'))miss.push('le numéro de licence');
   if(!val('pNom'))miss.push('le nom du responsable');
   if(!val('pTel'))miss.push('le téléphone');
   if(!$('aPart').checked||!$('aUrg').checked)miss.push('les deux autorisations obligatoires');
