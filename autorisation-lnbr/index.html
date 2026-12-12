@@ -196,7 +196,7 @@ let ev={},pdfBlob=null,pdfName='';
 function readParams(){
   let q=new URLSearchParams(location.search);
   if(![...q.keys()].length&&location.hash.includes('='))q=new URLSearchParams(location.hash.slice(1));
-  const o={};KEYS.forEach(k=>{if(q.get(k))o[k]=q.get(k)});o.f=q.get('f');return o;
+  const o={};KEYS.forEach(k=>{if(q.get(k))o[k]=q.get(k)});o.f=q.get('f');o.admin=q.has('admin')||location.hash==='#admin';return o;
 }
 function show(v){['vGen','vForm','vDone'].forEach(x=>$(x).hidden=x!==v);window.scrollTo(0,0)}
 
@@ -358,6 +358,6 @@ $('dBack').onclick=()=>{show('vForm');setTimeout(()=>{},0)};
 
 /* ---------- Démarrage ---------- */
 const prm=readParams();
-if(prm.e||prm.f){ev=prm;startForm()}else{show('vGen');genUpdate()}
+if(prm.admin){show('vGen');genUpdate()}else{ev=prm;startForm()}
 }
 </script>
