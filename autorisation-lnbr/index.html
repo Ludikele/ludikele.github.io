@@ -308,7 +308,9 @@ function buildPDF(){
   d.setFont('helvetica','bold');d.text('Signature du responsable legal :',14,y);y+=2;
   d.setDrawColor(...B);d.setLineWidth(0.5);d.roundedRect(14,y,90,34,2,2);
   const ratio=pad.width/pad.height;let w=86,h=w/ratio;if(h>30){h=30;w=h*ratio}
-  d.addImage(pad.toDataURL('image/png'),'PNG',16,y+2,w,h);
+  {const s=Math.min(1,700/pad.width),c=document.createElement('canvas');c.width=Math.round(pad.width*s);c.height=Math.round(pad.height*s);
+   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(pad,0,0,c.width,c.height);
+   d.addImage(c.toDataURL('image/jpeg',0.85),'JPEG',16,y+2,w,h);} // signature allégée (sinon PDF > 3 Mo sur téléphone)
   d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(70,80,122);
   d.text('Signature electronique simple tracee sur ecran le '+new Date().toLocaleString('fr-FR')+'.',110,y+6,{maxWidth:86});
   d.text('Destinataire : '+asc(ev.n||'')+' '+asc(ev.m||'clotlnbr@gmail.com'),110,y+16,{maxWidth:86});
